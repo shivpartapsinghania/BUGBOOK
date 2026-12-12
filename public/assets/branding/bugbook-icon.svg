@@ -1,0 +1,31 @@
+<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bb-icon-grad" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6" />
+      <stop offset="55%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+    <linearGradient id="bb-core-grad" x1="22" y1="16" x2="42" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="#0B1020" />
+  <rect x="5.25" y="5.25" width="53.5" height="53.5" rx="14.75" stroke="url(#bb-icon-grad)" stroke-width="2.5" />
+  <!-- Subtle open book pages underlaying the brackets -->
+  <path d="M16 20.5C16 19.12 17.12 18 18.5 18H32V46.5C27.5 44.5 22.5 44.5 18.5 45.2C17.12 45.45 16 44.4 16 43V20.5Z" fill="#151D30" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" />
+  <path d="M48 20.5C48 19.12 46.88 18 45.5 18H32V46.5C36.5 44.5 41.5 44.5 45.5 45.2C46.88 45.45 48 44.4 48 43V20.5Z" fill="#151D30" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" />
+  <!-- Code Brackets -->
+  <path d="M21 22.5L13 32L21 41.5" stroke="#06B6D4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M43 22.5L51 32L43 41.5" stroke="#8B5CF6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Faceted Geometric Bug Carapace & Spine -->
+  <path d="M32 17.5L40 24.5V38.5L32 45.5L24 38.5V24.5L32 17.5Z" fill="#0B1020" stroke="#F8FAFC" stroke-width="2.2" stroke-linejoin="round" />
+  <path d="M32 17.5V45.5" stroke="url(#bb-core-grad)" stroke-width="2" stroke-linecap="round" />
+  <path d="M24 27.5L32 30.5L40 27.5" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Geometric bug legs / bracket ticks -->
+  <path d="M24 28.5H20.5M24 35.5H20.5M40 28.5H43.5M40 35.5H43.5" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round" />
+  <!-- Antennae -->
+  <path d="M28.2 20.4L25.5 14.5M35.8 20.4L38.5 14.5" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" />
+  <circle cx="25.5" cy="14.5" r="1.6" fill="#F59E0B" />
+  <circle cx="38.5" cy="14.5" r="1.6" fill="#F59E0B" />
+</svg>

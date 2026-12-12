@@ -1,0 +1,19 @@
+<svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bb-fav-bg" x1="2" y1="2" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="32" height="32" rx="9" fill="#0B1020" />
+  <rect x="2.75" y="2.75" width="30.5" height="30.5" rx="8.25" stroke="url(#bb-fav-bg)" stroke-width="1.5" />
+  <!-- Geometric open-book / code brackets frame -->
+  <path d="M12.5 11.5L7.5 18L12.5 24.5" stroke="#06B6D4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M23.5 11.5L28.5 18L23.5 24.5" stroke="#8B5CF6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Book spine + faceted abstract bug carapace -->
+  <path d="M18 9.5L22.5 14V22L18 26.5L13.5 22V14L18 9.5Z" fill="#151D30" stroke="#F8FAFC" stroke-width="1.6" stroke-linejoin="round" />
+  <path d="M18 9.5V26.5" stroke="#06B6D4" stroke-width="1.35" stroke-linecap="round" />
+  <!-- Antenna / growth nodes -->
+  <path d="M15.8 11.4L14.3 8.5M20.2 11.4L21.7 8.5" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round" />
+  <circle cx="18" cy="17.5" r="1.8" fill="#8B5CF6" />
+</svg>

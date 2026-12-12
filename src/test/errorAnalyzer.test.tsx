@@ -1,0 +1,143 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { ErrorAnalyzerPage } from '../pages/ErrorAnalyzerPage';
+import { analyzeErrorInput } from '../utils/errorMatcher';
+
+describe('Suite A — Error Analyzer Engine & UI', () => {
+  it('matches known Java, Python, and JavaScript error messages with full analysis metadata', () => {
+    const javaRes = analyzeErrorInput({
+      language: 'Java',
+      code: 'String s = null;\nSystem.out.println(s.length());',
+      errorMessage: 'Exception in thread "main" java.lang.NullPointerException: Cannot invoke "String.length()" because "s" is null at Main.java:2',
+    });
+    expect(javaRes.matched).toBe(true);
+    expect(javaRes.errorItem?.id).toBe('java-null-pointer');
+    expect(javaRes.lineNumber).toBe(2);
+    expect(javaRes.probableCause).toBeTruthy();
+    expect(javaRes.relatedConcepts?.length).toBeGreaterThan(0);
+
+    const pyRes = analyzeErrorInput({
+      language: 'Python',
+      code: 'print(total)',
+      errorMessage: 'Traceback (most recent call last):\n  File "app.py", line 1, in <module>\nNameError: name \'total\' is not defined',
+    });
+    expect(pyRes.matched).toBe(true);
+    expect(pyRes.errorItem?.id).toBe('python-name-error');
+    expect(pyRes.extractedSymbol).toBe('total');
+    expect(pyRes.lineNumber).toBe(1);
+
+    const jsRes = analyzeErrorInput({
+      language: 'JavaScript',
+      code: 'const x = 1;\nx = 2;',
+      errorMessage: 'TypeError: Assignment to constant variable.',
+    });
+    expect(jsRes.matched).toBe(true);
+    expect(jsRes.errorItem?.id).toBe('js-assignment-to-const');
+  });
+
+  it('matches partial Java aliases fixed in errorMatcher', () => {
+    const arr = analyzeErrorInput({
+      language: 'Java',
+      code: '',
+      errorMessage: 'ArrayIndexOutOfBounds',
+    });
+    expect(arr.matched).toBe(true);
+    expect(arr.errorItem?.id).toBe('java-array-index-out-of-bounds');
+
+    const str = analyzeErrorInput({
+      language: 'Java',
+      code: '',
+      errorMessage: 'StringIndexOutOfBounds',
+    });
+    expect(str.matched).toBe(true);
+    expect(str.errorItem?.id).toBe('java-string-index-out-of-bounds');
+
+    const arith = analyzeErrorInput({
+      language: 'Java',
+      code: '',
+      errorMessage: 'ArithmeticException',
+    });
+    expect(arith.matched).toBe(true);
+    expect(arith.errorItem?.id).toBe('java-arithmetic-exception');
+  });
+
+  it('supports code-only heuristic matching without error message', () => {
+    const missingSemi = analyzeErrorInput({
+      language: 'Java',
+      code: 'public class Main {\n  public static void main(String[] args) {\n    int x = 5\n  }\n}',
+      errorMessage: '',
+    });
+    expect(missingSemi.matched).toBe(true);
+    expect(missingSemi.errorItem?.id).toBe('java-missing-semicolon');
+    expect(missingSemi.confidenceLabel).toBe('Code Heuristic Match');
+    expect(missingSemi.lineNumber).toBe(3);
+
+    const mixedIndent = analyzeErrorInput({
+      language: 'Python',
+      code: 'if True:\n    print("a")\n\tprint("b")',
+      errorMessage: '',
+    });
+    expect(mixedIndent.matched).toBe(true);
+    expect(mixedIndent.errorItem?.id).toBe('python-indentation-error');
+  });
+
+  it('suggests the right language on cross-language mismatch and returns honest fallback for unknown errors', () => {
+    const crossLang = analyzeErrorInput({
+      language: 'Python',
+      code: '',
+      errorMessage: 'java.lang.NullPointerException: Cannot invoke "String.length()"',
+    });
+    expect(crossLang.matched).toBe(false);
+    expect(crossLang.suggestedLanguage).toBe('Java');
+
+    const unknown = analyzeErrorInput({
+      language: 'JavaScript',
+      code: 'const a = 1;',
+      errorMessage: 'CustomInternalFailure4092: unexpected widget state',
+    });
+    expect(unknown.matched).toBe(false);
+    expect(unknown.confidenceLabel).toBe('Unrecognized');
+    expect(unknown.suggestedLanguage).toBeUndefined();
+  });
+
+  it('renders analyzer workspace, validates empty submit, and displays all analysis sections', async () => {
+    const user = userEvent.setup();
+    const onSaveToJournal = vi.fn();
+
+    render(
+      <ErrorAnalyzerPage
+        defaultLanguage="Python"
+        onSaveToJournal={onSaveToJournal}
+        onOpenLibraryError={vi.fn()}
+        onBrowseLibrary={vi.fn()}
+        onToast={vi.fn()}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /Analyze Error/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/Please paste your code snippet or error message/i);
+
+    await user.click(screen.getByRole('button', { name: 'Python Example' }));
+    await user.click(screen.getByRole('button', { name: /Analyze Error/i }));
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('NameError')).toBeInTheDocument();
+      },
+      { timeout: 1500 }
+    );
+
+    expect(screen.getByText(/Code Location: Line 3/i)).toBeInTheDocument();
+    expect(screen.getByText(/Probable Cause:/i)).toBeInTheDocument();
+    expect(screen.getByText('Simple Explanation')).toBeInTheDocument();
+    expect(screen.getByText('Why It Happened')).toBeInTheDocument();
+    expect(screen.getByText('Step-by-Step Fix')).toBeInTheDocument();
+    expect(screen.getByText('How to Prevent This Next Time')).toBeInTheDocument();
+    expect(screen.getByText(/Related Concepts:/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Save to Journal/i }));
+    expect(onSaveToJournal).toHaveBeenCalledTimes(1);
+    expect(onSaveToJournal.mock.calls[0][0].language).toBe('Python');
+  });
+});

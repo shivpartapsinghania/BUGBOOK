@@ -1,0 +1,155 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* BugBook Brand Palette Tokens */
+    --bb-primary: #8B5CF6;
+    --bb-secondary: #06B6D4;
+    --bb-accent: #F59E0B;
+    --bb-success: #10B981;
+    --bb-error: #F43F5E;
+    --bb-bg: #0B1020;
+    --bb-surface: #151D30;
+  }
+
+  html {
+    font-family: var(--font-body);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, textarea.font-mono, .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid rgba(139, 92, 246, 0.8);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Subtle custom scrollbars for dark/light developer workspace */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
+}
+
+/* Micro-interactions: smooth page transition & subtle brand motion */
+@keyframes bb-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bb-page-enter {
+  animation: bb-page-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes bb-ember-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(4px, -10px, 0);
+    opacity: 0.9;
+  }
+}
+
+@keyframes bb-stroke-draw {
+  from {
+    stroke-dashoffset: 180;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes bb-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bb-intro-ember {
+  animation: bb-ember-float 2.2s ease-in-out infinite;
+}
+
+.bb-intro-draw {
+  stroke-dasharray: 180;
+  stroke-dashoffset: 180;
+  animation: bb-stroke-draw 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.bb-intro-fade-up {
+  animation: bb-fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-page-enter,
+  .bb-intro-ember,
+  .bb-intro-draw,
+  .bb-intro-fade-up {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+.bb-reduce-motion .bb-page-enter,
+.bb-reduce-motion .bb-intro-ember,
+.bb-reduce-motion .bb-intro-draw,
+.bb-reduce-motion .bb-intro-fade-up,
+.bb-reduce-motion * {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+.bb-reduce-motion .bb-intro-draw {
+  stroke-dashoffset: 0 !important;
+}
