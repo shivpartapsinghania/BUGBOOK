@@ -1332,14 +1332,34 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
                       />
                     )}
 
-                    <CodeBlock
-                      code={result.errorItem.correctedCode}
-                      label="Corrected Code Example"
-                      variant="corrected"
-                      onCopySuccess={() =>
-                        onToast('success', 'Corrected code copied')
-                      }
-                    />
+                    {(() => {
+                      const hasPythonOffByOne =
+                        result.language === 'Python' &&
+                        result.errorItem.id === 'python-index-error' &&
+                        /range\s*\(\s*len\(\s*(\w+)\s*\)\s*\+\s*1\s*\)/.test(code);
+
+                      const correctedSubmittedCode = hasPythonOffByOne
+                        ? code.replace(
+                            /range\s*\(\s*len\(\s*(\w+)\s*\)\s*\+\s*1\s*\)/,
+                            'range(len($1))'
+                          )
+                        : null;
+
+                      return (
+                        <CodeBlock
+                          code={correctedSubmittedCode ?? result.errorItem.correctedCode}
+                          label={
+                            correctedSubmittedCode
+                              ? 'Suggested Fix for Your Submitted Code'
+                              : 'Library Reference Example'
+                          }
+                          variant="corrected"
+                          onCopySuccess={() =>
+                            onToast('success', 'Corrected code copied')
+                          }
+                        />
+                      );
+                    })()}
                   </div>
 
                   {codeExplanation && (
