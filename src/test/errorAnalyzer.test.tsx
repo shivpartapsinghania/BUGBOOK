@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ErrorAnalyzerPage } from '../pages/ErrorAnalyzerPage';
@@ -140,4 +140,88 @@ describe('Suite A — Error Analyzer Engine & UI', () => {
     expect(onSaveToJournal).toHaveBeenCalledTimes(1);
     expect(onSaveToJournal.mock.calls[0][0].language).toBe('Python');
   });
+
+
+  it('copies the generated Python fix shown in the UI', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    const submittedCode = [
+      'def calculate_average(total, count):',
+      '    average = total / count',
+      '    return average',
+      '',
+      'total_marks = 450',
+      'number_of_subjects = 0',
+      'result = calculate_average(total_marks, number_of_subjects)',
+      'print("Average:", result)',
+    ].join('\n');
+
+    render(
+      <ErrorAnalyzerPage
+        defaultLanguage="Python"
+        onSaveToJournal={vi.fn()}
+        onOpenLibraryError={vi.fn()}
+        onBrowseLibrary={vi.fn()}
+        onToast={vi.fn()}
+      />
+    );
+
+    await user.type(screen.getByLabelText(/Code Editor/i), submittedCode);
+    await user.type(
+      screen.getByLabelText(/Compiler or Runtime Error Message/i),
+      'ZeroDivisionError: division by zero'
+    );
+    await user.click(screen.getByRole('button', { name: /Analyze Error/i }));
+
+    const suggestedFix = [
+      'def calculate_average(total, count):',
+      '    if count == 0:',
+      '        return None',
+      '',
+      '    average = total / count',
+      '    return average',
+      '',
+      'total_marks = 450',
+      'number_of_subjects = 0',
+      'result = calculate_average(total_marks, number_of_subjects)',
+      'print("Average:", result)',
+    ].join('\n');
+
+    await waitFor(() => {
+      expect(screen.getByText('Suggested Fix for Your Submitted Code')).toBeInTheDocument();
+    });
+
+    const codeLabel = screen.getByText(
+      'Suggested Fix for Your Submitted Code'
+    );
+    const codeBlock = codeLabel.closest('.rounded-xl');
+
+    const renderedCode = Array.from(
+      codeBlock?.querySelectorAll('tbody tr') ?? []
+    )
+      .map((row) => {
+        const line = row.querySelectorAll('td')[1]?.textContent ?? '';
+        return line.trim() === '' ? '' : line;
+      })
+      .join('\n');
+
+    expect(renderedCode).toBe(suggestedFix);
+
+    await user.click(
+      within(codeBlock as HTMLElement).getByRole('button', {
+        name: 'Copy code snippet',
+      })
+    );
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(suggestedFix);
+    });
+  });
+
 });

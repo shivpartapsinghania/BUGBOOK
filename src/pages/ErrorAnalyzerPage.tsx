@@ -44,6 +44,7 @@ import {
   analyzeErrorInput,
   isSupportedLanguage,
 } from '../utils/errorMatcher';
+import { generateSuggestedCodeFix } from '../utils/suggestedCodeFix';
 
 function getCategoryDistinctionText(category: string): string {
   const lower = category.toLowerCase();
@@ -181,6 +182,11 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
       currentLanguage: language,
     });
   }, [code, dismissedAutoSuggest, errorMessage, language]);
+
+  const suggestedCodeFix = useMemo(
+    () => result ? generateSuggestedCodeFix(result, code) : null,
+    [result, code]
+  );
 
   const activePlaceholder = useMemo(() => {
     const sample = activeLangModule.exampleErrorMessages[0];
@@ -325,7 +331,9 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
   const handleCopyCorrectedCode = async () => {
     if (!result?.errorItem) return;
     try {
-      await navigator.clipboard.writeText(result.errorItem.correctedCode);
+      await navigator.clipboard.writeText(
+        suggestedCodeFix?.code ?? result.errorItem.correctedCode
+      );
       setCopiedCorrectedCode(true);
       onToast('success', 'Corrected code copied to clipboard');
       scheduleCopyReset(setCopiedCorrectedCode);
@@ -1332,34 +1340,16 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
                       />
                     )}
 
-                    {(() => {
-                      const hasPythonOffByOne =
-                        result.language === 'Python' &&
-                        result.errorItem.id === 'python-index-error' &&
-                        /range\s*\(\s*len\(\s*(\w+)\s*\)\s*\+\s*1\s*\)/.test(code);
-
-                      const correctedSubmittedCode = hasPythonOffByOne
-                        ? code.replace(
-                            /range\s*\(\s*len\(\s*(\w+)\s*\)\s*\+\s*1\s*\)/,
-                            'range(len($1))'
-                          )
-                        : null;
-
-                      return (
-                        <CodeBlock
-                          code={correctedSubmittedCode ?? result.errorItem.correctedCode}
-                          label={
-                            correctedSubmittedCode
-                              ? 'Suggested Fix for Your Submitted Code'
-                              : 'Library Reference Example'
-                          }
-                          variant="corrected"
-                          onCopySuccess={() =>
-                            onToast('success', 'Corrected code copied')
-                          }
-                        />
-                      );
-                    })()}
+                    <CodeBlock
+                      code={suggestedCodeFix?.code ?? result.errorItem.correctedCode}
+                      label={
+                        suggestedCodeFix?.label ?? 'Library Reference Example'
+                      }
+                      variant="corrected"
+                      onCopySuccess={() =>
+                        onToast('success', 'Corrected code copied')
+                      }
+                    />
                   </div>
 
                   {codeExplanation && (
