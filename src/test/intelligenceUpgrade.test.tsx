@@ -233,7 +233,7 @@ describe('Suite J — Intelligence Upgrade: Rules, Stack Traces, 3-Level Explana
 
     await user.click(screen.getByRole('button', { name: 'Error Analyzer' }));
     await user.click(await screen.findByRole('button', { name: 'Go Example' }));
-    await user.click(screen.getByRole('button', { name: /Analyze Error/i }));
+    await user.click(screen.getByRole('button', { name: /Analyze Code \/ Error/i }));
 
     await waitFor(
       () => {

@@ -237,7 +237,7 @@ describe('Suite I — Multi-Language Registry, Engine, Static Analysis & UI', ()
     await user.click(screen.getByRole('option', { name: /Rust/i }));
 
     await user.click(await screen.findByRole('button', { name: 'Rust Example' }));
-    await user.click(screen.getByRole('button', { name: /Analyze Error/i }));
+    await user.click(screen.getByRole('button', { name: /Analyze Code \/ Error/i }));
 
     await waitFor(
       () => {
@@ -274,7 +274,7 @@ describe('Suite I — Multi-Language Registry, Engine, Static Analysis & UI', ()
 
     await user.click(screen.getByRole('button', { name: 'Error Analyzer' }));
     await user.click(await screen.findByRole('button', { name: 'Rust Example' }));
-    await user.click(screen.getByRole('button', { name: /Analyze Error/i }));
+    await user.click(screen.getByRole('button', { name: /Analyze Code \/ Error/i }));
 
     await waitFor(
       () => {

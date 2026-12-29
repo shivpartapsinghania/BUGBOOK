@@ -30,7 +30,6 @@ import {
   getLanguageDefinition,
   inferLanguageFromInput,
   SUPPORTED_LANGUAGE_NAMES,
-  SUPPORTED_LANGUAGES,
 } from '../languages/registry';
 import {
   AnalysisResult,
@@ -122,6 +121,10 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [lineNumber, setLineNumber] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isAiReviewing, setIsAiReviewing] = useState(false);
+  const [aiReview, setAiReview] = useState('');
+  const [aiReviewProvider, setAiReviewProvider] = useState('');
+  const [aiReviewError, setAiReviewError] = useState('');
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [copiedUserCode, setCopiedUserCode] = useState(false);
   const [copiedExplanation, setCopiedExplanation] = useState(false);
@@ -168,11 +171,6 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
     }
   }, [prefillError, onClearPrefill]);
 
-  const activeLangModule = useMemo(
-    () => getLanguageDefinition(language) ?? SUPPORTED_LANGUAGES[0],
-    [language]
-  );
-
   const autoSuggestion = useMemo(() => {
     if (dismissedAutoSuggest) return null;
     if (!errorMessage.trim() && !code.trim()) return null;
@@ -187,13 +185,6 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
     () => result ? generateSuggestedCodeFix(result, code) : null,
     [result, code]
   );
-
-  const activePlaceholder = useMemo(() => {
-    const sample = activeLangModule.exampleErrorMessages[0];
-    return sample
-      ? `Example: ${sample.errorMessage.split('\n')[0]}`
-      : `Paste your ${activeLangModule.displayName} compiler error or stack trace...`;
-  }, [activeLangModule]);
 
   const quickExampleLanguages: readonly ProgrammingLanguage[] =
     SUPPORTED_LANGUAGE_NAMES;
@@ -211,7 +202,7 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
 
     if (!targetMsg.trim() && !targetCode.trim()) {
       setValidationWarning(
-        'Please paste your code snippet or error message before clicking Analyze Error.'
+        'Paste your code or an error message before starting an analysis.'
       );
       return;
     }
@@ -224,6 +215,9 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
     setValidationWarning('');
     setIsAnalyzing(true);
     setResult(null);
+    setAiReview('');
+    setAiReviewProvider('');
+    setAiReviewError('');
     setShowCanonicalExample(false);
 
     analysisTimerRef.current = window.setTimeout(() => {
@@ -251,6 +245,34 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
     runAnalysis(language, code, errorMessage, lineNumber);
   };
 
+  const handleAiCodeReview = async () => {
+    if (!code.trim()) {
+      setAiReviewError('Paste code before requesting an AI review.');
+      return;
+    }
+    setIsAiReviewing(true);
+    setAiReview('');
+    setAiReviewError('');
+    setAiReviewProvider('');
+    try {
+      const response = await fetch('/api/ai/debug', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language, code }),
+      });
+      const payload = await response.json() as { review?: string; provider?: string; error?: string };
+      if (!response.ok || !payload.review) {
+        throw new Error(payload.error || `AI review failed (HTTP ${response.status}).`);
+      }
+      setAiReview(payload.review);
+      setAiReviewProvider(payload.provider || 'Configured AI provider');
+    } catch (error) {
+      setAiReviewError(error instanceof Error ? error.message : 'AI review is currently unavailable.');
+    } finally {
+      setIsAiReviewing(false);
+    }
+  };
+
   const handleReset = () => {
     if (analysisTimerRef.current !== null) {
       window.clearTimeout(analysisTimerRef.current);
@@ -261,6 +283,9 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
     setErrorMessage('');
     setLineNumber('');
     setResult(null);
+    setAiReview('');
+    setAiReviewProvider('');
+    setAiReviewError('');
     setValidationWarning('');
     setShowCanonicalExample(false);
     setDismissedAutoSuggest(false);
@@ -274,6 +299,9 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
     setCode(sample.code);
     setErrorMessage(sample.errorMessage);
     setLineNumber(sample.lineNumber ?? '');
+    setAiReview('');
+    setAiReviewProvider('');
+    setAiReviewError('');
     setValidationWarning('');
     setDismissedAutoSuggest(false);
     setResult(null);
@@ -488,10 +516,10 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
             </div>
             <div>
               <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-[#F8FAFC]">
-                Understand Your Errors
+                Smart Code Analyzer
               </h2>
               <p className="mt-1 text-sm text-slate-600 dark:text-[#94A3B8]">
-                Analyze errors across 9 supported languages—paste a compiler message, stack trace, or code snippet.
+                Paste code alone for local static checks, or add an error message for a more precise diagnosis. You can also request an AI code review.
               </p>
             </div>
           </div>
@@ -606,7 +634,7 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
           </div>
         </div>
 
-        {/* Side-by-side Code Editor & Error Message Input */}
+        {/* Code editor and optional diagnostic context */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {/* Code Editor Panel */}
           <div className="flex flex-col">
@@ -682,7 +710,7 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
                 htmlFor="analyzer-message"
                 className="text-xs font-medium text-slate-700 dark:text-slate-300"
               >
-                Compiler or Runtime Error Message
+                Compiler or Runtime Error Message (Optional)
               </label>
               <button
                 type="button"
@@ -703,7 +731,7 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
                 setDismissedAutoSuggest(false);
                 if (validationWarning) setValidationWarning('');
               }}
-              placeholder={activePlaceholder}
+              placeholder={`Optional: paste the exact ${language} compiler/runtime error or stack trace here...`}
               spellCheck={false}
               className="flex-1 w-full px-4 py-3 text-[13px] leading-6 font-mono rounded-lg border border-slate-200 dark:border-[#24314F] bg-slate-50 dark:bg-[#0B1020] text-slate-900 dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/50 resize-y"
             />
@@ -718,7 +746,7 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
         {/* Form Actions */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
-            Local pattern &amp; static inspection only · User code is never compiled or executed.
+            Local analysis runs on this device. When you click AI Review, your code is sent to the BUGBOOK server and then to the configured AI provider. If the primary provider is unavailable, a configured backup provider may also receive your code. Never submit passwords, API keys, personal data, or confidential source code.
           </p>
 
           <div className="flex items-center gap-3">
@@ -732,6 +760,16 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
             </button>
 
             <button
+              type="button"
+              onClick={() => void handleAiCodeReview()}
+              disabled={isAiReviewing || !code.trim()}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg border border-[#8B5CF6]/40 text-[#7C3AED] dark:text-[#C4B5FD] hover:bg-[#8B5CF6]/10 disabled:opacity-50 transition-colors"
+              title="Sends the code to the configured AI provider for text-based review; code is not executed"
+            >
+              {isAiReviewing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+              <span>{isAiReviewing ? 'AI Reviewing...' : 'AI Review Code'}</span>
+            </button>
+            <button
               type="submit"
               disabled={isAnalyzing}
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-60 text-white transition-colors"
@@ -744,7 +782,7 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
               ) : (
                 <>
                   <Search className="w-4 h-4" />
-                  <span>Analyze Error</span>
+                  <span>Analyze Code / Error</span>
                 </>
               )}
             </button>
@@ -757,7 +795,7 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
         <div className="rounded-xl border border-slate-200 dark:border-[#24314F] bg-white dark:bg-[#151D30] p-8 flex flex-col items-center justify-center text-center">
           <Loader2 className="w-7 h-7 text-[#8B5CF6] animate-spin mb-3" />
           <p className="text-sm font-medium text-slate-900 dark:text-[#F8FAFC]">
-            Analyzing {language} error message and code...
+            Analyzing {language} code and supplied diagnostic...
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-[#94A3B8]">
             Normalizing trace and checking {language} detection rules.
@@ -765,9 +803,36 @@ export const ErrorAnalyzerPage: React.FC<ErrorAnalyzerPageProps> = ({
         </div>
       )}
 
+      {(aiReview || aiReviewError || isAiReviewing) && (
+        <section className="rounded-xl border border-violet-500/30 bg-white dark:bg-[#151D30] p-5 sm:p-6 space-y-3" aria-live="polite">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-semibold text-slate-900 dark:text-[#F8FAFC]">AI Code Review</h3>
+              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">{aiReviewProvider || 'Reviewing submitted code'}</p>
+            </div>
+            {aiReview && <button type="button" onClick={() => void navigator.clipboard.writeText(aiReview).then(() => onToast('success', 'AI review copied')).catch(() => onToast('error', 'Could not access clipboard'))} className="text-xs rounded-lg border border-slate-200 dark:border-[#24314F] px-3 py-2">Copy review</button>}
+          </div>
+          {isAiReviewing && <p className="text-sm text-slate-500">Requesting an AI review. Your code is sent to the configured AI provider; it is not executed.</p>}
+          {aiReviewError && <p role="alert" className="rounded-lg bg-amber-500/10 border border-amber-500/30 p-3 text-sm text-amber-800 dark:text-amber-200">{aiReviewError}</p>}
+          {aiReview && <pre className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-700 dark:text-slate-200 font-sans">{aiReview}</pre>}
+          <p className="text-xs text-slate-500 dark:text-slate-400">AI suggestions are text-based and may be incorrect. BUGBOOK does not compile or execute this code; verify changes with a trusted compiler and tests.</p>
+        </section>
+      )}
+
       {/* Result Panel */}
       {!isAnalyzing && result && (
         <section className="space-y-6">
+          {!errorMessage.trim() && (
+            <div
+              role="status"
+              className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300"
+            >
+              <strong>Code-only analysis:</strong> No compiler or runtime error message was provided.
+              BUGBOOK is analyzing the submitted code using local static checks; this is not a
+              confirmed compiler or runtime diagnosis.
+            </div>
+          )}
+
           {!result.matched || !result.errorItem ? (
             /* Honest Uncertain Diagnosis Handling */
             <div className="rounded-xl border border-amber-500/30 bg-white dark:bg-[#151D30] p-6 sm:p-8 space-y-5">

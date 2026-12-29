@@ -43,7 +43,7 @@ describe('Suite G — Application Navigation, Empty States, and End-to-End Learn
     // 1. Analyze a Python NameError via example
     await user.click(screen.getByRole('button', { name: 'Error Analyzer' }));
     await user.click(screen.getByRole('button', { name: 'Python Example' }));
-    await user.click(screen.getByRole('button', { name: /Analyze Error/i }));
+    await user.click(screen.getByRole('button', { name: /Analyze Code \/ Error/i }));
 
     await waitFor(
       () => {

@@ -58,7 +58,18 @@ Accessible from **Dashboard**, **Learn Programming**, and **Settings**, the expl
 
 ---
 
-## Core Modules & Features (v2.3.0)
+
+## v2.4.0 — Smart Code Analysis
+
+- Error message input is optional. Users can submit source code alone for local, rule-based static checks.
+- The primary action is now **Analyze Code / Error**.
+- Added an explicit **AI Review Code** action in the Error Analyzer. It calls the existing `/api/ai/debug` server endpoint and uses the configured Groq/OpenRouter environment variables; no provider key is exposed to the browser.
+- AI review is user-triggered (not automatic). Before submission, the UI explains that code is sent to the BUGBOOK server and configured AI provider; if the primary provider fails, a configured backup may also receive it. Users are warned not to submit passwords, API keys, personal data, or confidential source code.
+- AI review failures are shown in the UI without disabling local analysis.
+- The UI explicitly states that code is not compiled or executed and that AI suggestions require independent verification.
+- Removed the obsolete `ErrorAnalyzerPage.tsx.bak` backup file from the source package.
+
+## Core Modules & Features (v2.4.0)
 
 ### 1. Dashboard (`DashboardPage`)
 - Branded welcome hero with `WelcomeHeroIllustration`, primary quick actions (`Analyze New Error`, `Add to Journal`, `Explore Error Library`, `Watch Hinglish Explainer`), and live KPIs (Total Errors, Solved Errors, Unsolved Errors, and Unified Learning Streak across Journal, Practice, Arena, Notes, and Revision).
@@ -217,7 +228,7 @@ src/
 ### Advanced Debugging Lab (`AdvancedDebuggingLabPage`)
 - Dedicated code-review workspace for all 9 active languages: Java, Python, JavaScript, C, C++, C#, PHP, Go, and Rust.
 - Accepts pasted code (up to 20,000 characters), requests AI-assisted findings, likely locations, root-cause explanations, a complete suggested correction, and tests to run.
-- Uses Groq as primary provider and OpenRouter as fallback through a separate server-side `/api/ai/debug` endpoint. API keys remain server-side.
+- Uses Groq first and OpenRouter as fallback when configured, through the server-side `/api/ai/debug` endpoint. API keys remain server-side. Code is sent to the server and provider(s) only after the user clicks review; the UI discloses this routing and warns against submitting secrets, personal data, or confidential code.
 - Includes a small offline pattern-check fallback for selected common array-boundary mistakes. Offline checks are intentionally limited and never claim the full program is correct.
 - Clearly labels AI review as text analysis, not compiler or runtime verification. No user code is executed by this feature.
 

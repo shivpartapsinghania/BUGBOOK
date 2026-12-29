@@ -4,6 +4,25 @@ import { describe, expect, it, vi } from 'vitest';
 import { ErrorAnalyzerPage } from '../pages/ErrorAnalyzerPage';
 import { analyzeErrorInput } from '../utils/errorMatcher';
 
+describe('Error Analyzer privacy disclosure', () => {
+  it('explains local analysis and AI provider data sharing', () => {
+    render(
+      <ErrorAnalyzerPage
+        defaultLanguage="Python"
+        onSaveToJournal={vi.fn()}
+        onOpenLibraryError={vi.fn()}
+        onBrowseLibrary={vi.fn()}
+        onToast={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/Local analysis runs on this device/i)).toBeInTheDocument();
+    expect(screen.getByText(/sent to the BUGBOOK server/i)).toBeInTheDocument();
+    expect(screen.getByText(/configured backup provider may also receive your code/i)).toBeInTheDocument();
+    expect(screen.getByText(/passwords, API keys, personal data, or confidential source code/i)).toBeInTheDocument();
+  });
+});
+
 describe('Suite A — Error Analyzer Engine & UI', () => {
   it('matches known Java, Python, and JavaScript error messages with full analysis metadata', () => {
     const javaRes = analyzeErrorInput({
@@ -115,11 +134,11 @@ describe('Suite A — Error Analyzer Engine & UI', () => {
       />
     );
 
-    await user.click(screen.getByRole('button', { name: /Analyze Error/i }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/Please paste your code snippet or error message/i);
+    await user.click(screen.getByRole('button', { name: /Analyze Code \/ Error/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/Paste your code or an error message before starting an analysis/i);
 
     await user.click(screen.getByRole('button', { name: 'Python Example' }));
-    await user.click(screen.getByRole('button', { name: /Analyze Error/i }));
+    await user.click(screen.getByRole('button', { name: /Analyze Code \/ Error/i }));
 
     await waitFor(
       () => {
@@ -139,6 +158,48 @@ describe('Suite A — Error Analyzer Engine & UI', () => {
     await user.click(screen.getByRole('button', { name: /Save to Journal/i }));
     expect(onSaveToJournal).toHaveBeenCalledTimes(1);
     expect(onSaveToJournal.mock.calls[0][0].language).toBe('Python');
+  });
+
+
+  it('allows code-only analysis without requiring a compiler/runtime message', async () => {
+    const user = userEvent.setup();
+    render(
+      <ErrorAnalyzerPage
+        defaultLanguage="Python"
+        onSaveToJournal={vi.fn()}
+        onOpenLibraryError={vi.fn()}
+        onBrowseLibrary={vi.fn()}
+        onToast={vi.fn()}
+      />
+    );
+    await user.type(screen.getByLabelText(/Code Editor/i), 'if True:\n    print("a")\n\tprint("b")');
+    await user.click(screen.getByRole('button', { name: /Analyze Code \/ Error/i }));
+    await waitFor(() => expect(screen.getByText('IndentationError')).toBeInTheDocument(), { timeout: 1500 });
+    expect(screen.getByText(/No compiler or runtime error message was provided/i)).toBeInTheDocument();
+  });
+
+  it('offers an explicit AI code review and reports missing provider configuration safely', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+      json: async () => ({ error: 'No AI provider configured.' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <ErrorAnalyzerPage
+        defaultLanguage="Python"
+        onSaveToJournal={vi.fn()}
+        onOpenLibraryError={vi.fn()}
+        onBrowseLibrary={vi.fn()}
+        onToast={vi.fn()}
+      />
+    );
+    await user.type(screen.getByLabelText(/Code Editor/i), 'print("hello")');
+    await user.click(screen.getByRole('button', { name: /AI Review Code/i }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/No AI provider configured/i));
+    expect(fetchMock).toHaveBeenCalledWith('/api/ai/debug', expect.objectContaining({ method: 'POST' }));
+    vi.unstubAllGlobals();
   });
 
 
@@ -177,7 +238,7 @@ describe('Suite A — Error Analyzer Engine & UI', () => {
       screen.getByLabelText(/Compiler or Runtime Error Message/i),
       'ZeroDivisionError: division by zero'
     );
-    await user.click(screen.getByRole('button', { name: /Analyze Error/i }));
+    await user.click(screen.getByRole('button', { name: /Analyze Code \/ Error/i }));
 
     const suggestedFix = [
       'def calculate_average(total, count):',
